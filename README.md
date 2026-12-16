@@ -34,9 +34,7 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
 ├── assets/
 │   ├── training_loss.png                # Training & validation loss curve
 │   └── eval_metrics.png                 # Held-out BLEU & ROUGE bar chart
-├── Another_copy_of_gpt2_80_data.ipynb   # Original Google Colab experiment notebook
 ├── OS-CUM.xlsx                          # Operating Systems Q&A + feedback dataset (94,240 rows)
-├── PPTBATCH91[4-2}.pptx                 # Academic project presentation slides
 ├── requirements.txt
 └── .gitignore
 ```
@@ -128,16 +126,15 @@ Trained `gpt2` on a 50% stratified sample (`47,121` rows → `37,696` train / `4
 
 ---
 
-## Improvements Over the Original Academic Notebook
+## Engineering Design Highlights
 
-The original Colab notebook (`Another_copy_of_gpt2_80_data.ipynb`) established the GPT-2 fine-tuning concept and dataset sampling experiments. This repository refactors it into a reproducible software project by:
-1. Replacing hardcoded Google Drive paths with local relative paths and CLI arguments.
-2. Fixing training sequence formatting to include target `FEEDBACK` with `-100` prompt/padding loss masking.
-3. Fixing evaluation to score extracted `Feedback:` generations against a stratified held-out `FEEDBACK` test set instead of training/echoed responses.
-4. Adding a TF-IDF retrieval baseline, unit tests, and an interactive Gradio UI.
+1. **Reproducible Local & Colab Pipelines:** Clean CLI scripts (`src/train.py`, `src/evaluate.py`) and a ready-to-run Colab GPU notebook (`notebooks/train_on_colab.ipynb`).
+2. **Prompt-Masked Causal LM Loss:** Sets `label = -100` on prompt and padding tokens so GPT-2 optimizes strictly on generating instructor-style feedback.
+3. **Rigorous Held-Out Evaluation:** Extracts text after `Feedback:` and scores against a stratified held-out `FEEDBACK` test split using BLEU and ROUGE-1/2/L F1.
+4. **Dual Inference Modes:** Includes a fast CPU-ready TF-IDF cosine-similarity baseline alongside fine-tuned GPT-2 inside an interactive Gradio UI (`app.py`).
 
 ---
 
 ## Background & Credits
 
-Originally developed as an academic project (*Automatic Feedback Generator for Student Answers*, Batch 91, guided by Mr. Ramesh Dadi). Original project blog: https://automaticfeedbackgeneratorbatch91.blogspot.com/2024/04/automatic-feedback-generator-for.html
+Based on an academic Operating Systems feedback-generation study (*Automatic Feedback Generator for Student Answers*, Batch 91), refactored into a modular, tested software pipeline and interactive web application.
