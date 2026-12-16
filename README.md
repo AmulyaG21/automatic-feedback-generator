@@ -98,6 +98,29 @@ python -m unittest discover -s tests -v
 
 ---
 
+## Experimental Results (Colab T4 GPU)
+
+Trained `gpt2` on a 50% stratified sample (`47,121` rows → `37,696` train / `4,712` val / `4,713` test) for 3 epochs (`batch_size=8`, `lr=5e-5`, `max_length=384`) using `notebooks/train_on_colab.ipynb`:
+
+### Training & Validation Loss
+
+| Epoch | Train Loss | Validation Loss |
+| :---: | :---: | :---: |
+| 1 | 1.5193 | 1.2237 |
+| 2 | 1.1466 | 1.0726 |
+| 3 | 0.9820 | 0.9916 |
+
+### Held-Out Test Evaluation (`n = 200`, scored against ground-truth `FEEDBACK`)
+
+| Metric | Score |
+| :--- | :---: |
+| **ROUGE-1 F1** | **0.4364** |
+| **ROUGE-2 F1** | **0.2170** |
+| **ROUGE-L F1** | **0.3386** |
+| **BLEU** | **0.1388** |
+
+---
+
 ## Improvements Over the Original Academic Notebook
 
 The original Colab notebook (`Another_copy_of_gpt2_80_data.ipynb`) established the GPT-2 fine-tuning concept and dataset sampling experiments. This repository refactors it into a reproducible software project by:
