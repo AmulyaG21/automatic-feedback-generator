@@ -31,6 +31,9 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
 │   └── test_pipeline.py                 # Unit tests for data utilities, retriever, and demo prediction
 ├── notebooks/
 │   └── train_on_colab.ipynb             # Ready-to-run Google Colab GPU training & evaluation notebook
+├── assets/
+│   ├── training_loss.png                # Training & validation loss curve
+│   └── eval_metrics.png                 # Held-out BLEU & ROUGE bar chart
 ├── Another_copy_of_gpt2_80_data.ipynb   # Original Google Colab experiment notebook
 ├── OS-CUM.xlsx                          # Operating Systems Q&A + feedback dataset (94,240 rows)
 ├── PPTBATCH91[4-2}.pptx                 # Academic project presentation slides
@@ -43,8 +46,8 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
 ## Setup & Installation
 
 ```bash
-git clone <your-repo-url>
-cd AUTOMATIC-FEEDBACK-GENERATOR-FOR-STUDENT-ANSWERS-main
+git clone https://github.com/AmulyaG21/automatic-feedback-generator.git
+cd automatic-feedback-generator
 python -m venv .venv
 ```
 
@@ -110,6 +113,8 @@ Trained `gpt2` on a 50% stratified sample (`47,121` rows → `37,696` train / `4
 | 2 | 1.1466 | 1.0726 |
 | 3 | 0.9820 | 0.9916 |
 
+![Training and Validation Loss](assets/training_loss.png)
+
 ### Held-Out Test Evaluation (`n = 200`, scored against ground-truth `FEEDBACK`)
 
 | Metric | Score |
@@ -118,6 +123,8 @@ Trained `gpt2` on a 50% stratified sample (`47,121` rows → `37,696` train / `4
 | **ROUGE-2 F1** | **0.2170** |
 | **ROUGE-L F1** | **0.3386** |
 | **BLEU** | **0.1388** |
+
+![Held-Out Test Metrics](assets/eval_metrics.png)
 
 ---
 
