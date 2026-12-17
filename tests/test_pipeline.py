@@ -1,4 +1,4 @@
-"""Unit tests for data utilities, TF-IDF baseline retriever, and Gradio predictor."""
+"""Unit tests for data utilities and Gradio predictor."""
 
 import tempfile
 import unittest
@@ -7,7 +7,6 @@ from pathlib import Path
 import pandas as pd
 
 import app
-from src.baseline_retriever import TfidfFeedbackRetriever
 from src.data_utils import format_prompt, format_training_example, load_dataset, split_dataset
 
 
@@ -54,16 +53,14 @@ class PipelineTests(unittest.TestCase):
         train_text = format_training_example("Q?", "A.", "Good job.")
         self.assertIn("Feedback: Good job.<|endoftext|>", train_text)
 
-    def test_tfidf_retriever(self) -> None:
-        retriever = TfidfFeedbackRetriever(self.csv_path)
-        self.assertEqual(len(retriever.get_questions()), 3)
-        res = retriever.retrieve("Explain OS concept 2.", "Student answer 3 covering concept 2 with details.")
-        self.assertIn("concept 2", res.feedback)
-        self.assertGreater(res.similarity, 0.5)
-        self.assertIn("concept 2", res.matched_response)
+    def test_load_question_catalog(self) -> None:
+        questions, examples = app.load_question_catalog(self.csv_path, n_examples=2)
+        self.assertEqual(len(questions), 3)
+        self.assertEqual(len(examples), 2)
+        self.assertEqual(len(examples[0]), 2)
 
     def test_app_predict_validation(self) -> None:
-        msg, details = app.predict_feedback("", "Some answer", "TF-IDF Retrieval Baseline")
+        msg, details = app.predict_feedback("", "Some answer")
         self.assertIn("Please enter", msg)
         self.assertEqual(details, "")
 

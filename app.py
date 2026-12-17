@@ -1,25 +1,27 @@
 """Interactive Gradio web app for Automatic Feedback Generator for Student Answers."""
 
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
 import gradio as gr
+import pandas as pd
 
-from src.baseline_retriever import TfidfFeedbackRetriever
-from src.data_utils import DEFAULT_DATA_PATH, format_prompt
+from src.data_utils import DEFAULT_DATA_PATH, format_prompt, load_dataset
 
 MODEL_DIR = Path(__file__).resolve().parent / "models" / "gpt2-feedback"
 
-_RETRIEVER: Optional[TfidfFeedbackRetriever] = None
 _GPT2_BUNDLE = None
 
 
-def get_retriever() -> TfidfFeedbackRetriever:
-    """Lazy-load and cache the TF-IDF retrieval baseline."""
-    global _RETRIEVER
-    if _RETRIEVER is None:
-        _RETRIEVER = TfidfFeedbackRetriever(DEFAULT_DATA_PATH)
-    return _RETRIEVER
+def load_question_catalog(
+    data_path: str | Path = DEFAULT_DATA_PATH, n_examples: int = 4
+) -> Tuple[List[str], List[List[str]]]:
+    """Load unique Operating Systems questions and sample pairs from OS-CUM.xlsx."""
+    df: pd.DataFrame = load_dataset(data_path=data_path, sample_frac=1.0)
+    questions = df["PROMPT"].drop_duplicates().tolist()
+    sampled = df.groupby("ID", group_keys=False).head(1).head(n_examples)
+    examples = [[str(q), str(r)] for q, r in zip(sampled["PROMPT"], sampled["RESPONSE"])]
+    return questions, examples
 
 
 def load_gpt2_bundle():
@@ -74,57 +76,34 @@ def generate_with_gpt2(question: str, response: str) -> Optional[str]:
     return decoded.strip()
 
 
-def predict_feedback(question: str, student_response: str, mode: str) -> Tuple[str, str]:
-    """Generate or retrieve feedback and return diagnostic details."""
+def predict_feedback(question: str, student_response: str) -> Tuple[str, str]:
+    """Generate feedback with fine-tuned GPT-2 and return model status details."""
     if not question.strip() or not student_response.strip():
         return "Please enter both an Operating Systems question and a student answer.", ""
 
-    if mode == "Fine-Tuned GPT-2":
-        gpt2_feedback = generate_with_gpt2(question, student_response)
-        if gpt2_feedback:
-            details = (
-                f"### Model Details\n\n"
-                f"**Mode:** Fine-Tuned GPT-2 (`{MODEL_DIR.name}`)"
-            )
-            return f"### Generated Feedback\n\n{gpt2_feedback}", details
+    gpt2_feedback = generate_with_gpt2(question, student_response)
+    if gpt2_feedback:
+        details = f"### Model Details\n\n**Model:** Fine-Tuned GPT-2 (`{MODEL_DIR.name}`)"
+        return f"### Generated Feedback\n\n{gpt2_feedback}", details
 
-        retrieval = get_retriever().retrieve(question, student_response)
-        fallback_note = (
-            "> **Note:** Fine-tuned GPT-2 checkpoint (`models/gpt2-feedback`) or `torch`/`transformers` "
-            "is not available locally. Showing TF-IDF baseline retrieval instead. "
-            "Run `python -m src.train` in a PyTorch environment to enable GPT-2 generation.\n\n"
-        )
-        details = (
-            f"### Reference Details\n\n"
-            f"**Mode:** TF-IDF Retrieval Baseline (fallback)\n\n"
-            f"**Cosine Similarity:** {retrieval.similarity}\n\n"
-            f"**Closest Reference Answer:** {retrieval.matched_response}"
-        )
-        return f"### Generated Feedback\n\n{fallback_note}{retrieval.feedback}", details
-
-    retrieval = get_retriever().retrieve(question, student_response)
-    details = (
-        f"### Reference Details\n\n"
-        f"**Mode:** TF-IDF Retrieval Baseline\n\n"
-        f"**Cosine Similarity:** {retrieval.similarity}\n\n"
-        f"**Closest Reference Answer:** {retrieval.matched_response}"
+    missing_msg = (
+        "### Model Not Found\n\n"
+        "Fine-tuned GPT-2 weights (`models/gpt2-feedback`) or `torch`/`transformers` were not found locally.\n\n"
+        "Run `python -m src.train` (or `notebooks/train_on_colab.ipynb` on Colab GPU) and place the saved "
+        "checkpoint in `models/gpt2-feedback/`."
     )
-    return f"### Generated Feedback\n\n{retrieval.feedback}", details
+    return missing_msg, ""
 
 
 def build_demo() -> gr.Blocks:
     """Construct the Gradio interface."""
-    retriever = get_retriever()
-    questions = retriever.get_questions()
-    gpt2_ready = load_gpt2_bundle() is not None
-    default_mode = "Fine-Tuned GPT-2" if gpt2_ready else "TF-IDF Retrieval Baseline"
-    examples = [[q, r, default_mode] for q, r in retriever.get_examples(n=4)]
+    questions, examples = load_question_catalog()
 
     with gr.Blocks(title="Automatic Feedback Generator for Student Answers") as demo:
         gr.Markdown(
             "# Automatic Feedback Generator for Student Answers\n"
             "Evaluate Operating Systems student answers and generate constructive feedback using "
-            "a fine-tuned **GPT-2** model or the **TF-IDF Retrieval Baseline**."
+            "a fine-tuned **GPT-2** causal language model."
         )
 
         with gr.Row():
@@ -145,27 +124,22 @@ def build_demo() -> gr.Blocks:
                     placeholder="Enter the student's response here...",
                     lines=6,
                 )
-                mode_radio = gr.Radio(
-                    choices=["Fine-Tuned GPT-2", "TF-IDF Retrieval Baseline"],
-                    value=default_mode,
-                    label="Inference Engine",
-                )
                 submit_btn = gr.Button("Generate Feedback", variant="primary")
 
             with gr.Column(scale=1):
                 feedback_out = gr.Markdown(label="Generated Feedback")
-                details_out = gr.Markdown(label="Reference & Model Details")
+                details_out = gr.Markdown(label="Model Details")
 
         question_dropdown.change(fn=lambda q: q, inputs=question_dropdown, outputs=question_box)
         submit_btn.click(
             fn=predict_feedback,
-            inputs=[question_box, response_box, mode_radio],
+            inputs=[question_box, response_box],
             outputs=[feedback_out, details_out],
         )
 
         gr.Examples(
             examples=examples,
-            inputs=[question_box, response_box, mode_radio],
+            inputs=[question_box, response_box],
             label="Sample Operating Systems Answers from OS-CUM.xlsx",
         )
 

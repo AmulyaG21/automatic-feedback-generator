@@ -1,6 +1,6 @@
 # Automatic Feedback Generator for Student Answers
 
-An NLP and Generative AI system that evaluates open-ended student answers in **Operating Systems** and generates constructive, personalized feedback using a fine-tuned **GPT-2** causal language model alongside a **TF-IDF cosine-similarity retrieval baseline** and an interactive **Gradio** web interface.
+An NLP and Generative AI system that evaluates open-ended student answers in **Operating Systems** and generates constructive, personalized feedback using a fine-tuned **GPT-2** causal language model and an interactive **Gradio** web interface.
 
 ---
 
@@ -12,7 +12,7 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
   - Applies **loss masking (`label = -100`)** on both prompt tokens and padding tokens so cross-entropy loss is optimized strictly on generating the feedback tokens.
   - Performs stratified train / validation / test splits (`src/data_utils.py`) and logs per-epoch training & validation loss curves.
 - **Held-Out Evaluation (`src/evaluate.py`):** Extracts generated text after `Feedback:` and scores against held-out ground-truth `FEEDBACK` using **BLEU** and **ROUGE-1 / ROUGE-2 / ROUGE-L** F1 metrics.
-- **CPU-Friendly Retrieval Baseline & Demo (`src/baseline_retriever.py`, `app.py`):** Provides instant TF-IDF reference feedback retrieval locally, while automatically switching to the fine-tuned GPT-2 checkpoint when available.
+- **Interactive Gradio Demo (`app.py`):** Provides an easy-to-use web interface for selecting or entering Operating Systems questions and generating feedback with the fine-tuned GPT-2 checkpoint (`models/gpt2-feedback/`).
 
 ---
 
@@ -25,8 +25,7 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
 │   ├── __init__.py
 │   ├── data_utils.py                    # Dataset loading, cleaning, prompt formatting, stratified splits
 │   ├── train.py                         # GPT-2 fine-tuning with prompt/padding loss masking
-│   ├── evaluate.py                      # Held-out BLEU & ROUGE evaluation against ground-truth feedback
-│   └── baseline_retriever.py            # TF-IDF cosine-similarity feedback retrieval baseline
+│   └── evaluate.py                      # Held-out BLEU & ROUGE evaluation against ground-truth feedback
 ├── tests/
 │   └── test_pipeline.py                 # Unit tests for data utilities, retriever, and demo prediction
 ├── notebooks/
@@ -65,15 +64,15 @@ pip install -r requirements.txt
 
 ## Usage
 
-### 1. Launch the Interactive Demo (Works Immediately on CPU)
+### 1. Launch the Interactive Demo
+
+> Requires a fine-tuned checkpoint in `models/gpt2-feedback/` (trained via Step 2 or `notebooks/train_on_colab.ipynb`).
 
 ```bash
 python app.py
 ```
 
 Open the local URL printed by Gradio (typically `http://127.0.0.1:7860`).
-- **TF-IDF Retrieval Baseline** works immediately using `OS-CUM.xlsx`.
-- **Fine-Tuned GPT-2** activates automatically once `models/gpt2-feedback/` is trained.
 
 ### 2. Fine-Tune GPT-2
 
@@ -131,7 +130,7 @@ Trained `gpt2` on a 50% stratified sample (`47,121` rows → `37,696` train / `4
 1. **Reproducible Local & Colab Pipelines:** Clean CLI scripts (`src/train.py`, `src/evaluate.py`) and a ready-to-run Colab GPU notebook (`notebooks/train_on_colab.ipynb`).
 2. **Prompt-Masked Causal LM Loss:** Sets `label = -100` on prompt and padding tokens so GPT-2 optimizes strictly on generating instructor-style feedback.
 3. **Rigorous Held-Out Evaluation:** Extracts text after `Feedback:` and scores against a stratified held-out `FEEDBACK` test split using BLEU and ROUGE-1/2/L F1.
-4. **Dual Inference Modes:** Includes a fast CPU-ready TF-IDF cosine-similarity baseline alongside fine-tuned GPT-2 inside an interactive Gradio UI (`app.py`).
+4. **Interactive Web Interface:** Wraps fine-tuned GPT-2 inference in a clean Gradio UI (`app.py`) with dataset prompt selection and built-in examples.
 
 ---
 
