@@ -38,66 +38,6 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
 └── .gitignore
 ```
 
----
-
-## Setup & Installation
-
-```bash
-git clone https://github.com/AmulyaG21/automatic-feedback-generator.git
-cd automatic-feedback-generator
-python -m venv .venv
-```
-
-Activate your environment and install dependencies:
-
-```bash
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
-# macOS / Linux
-source .venv/bin/activate
-
-pip install -r requirements.txt
-```
-
----
-
-## Usage
-
-### 1. Launch the Interactive Demo
-
-> Requires a fine-tuned checkpoint in `models/gpt2-feedback/` (trained via Step 2 or `notebooks/train_on_colab.ipynb`).
-
-```bash
-python app.py
-```
-
-Open the local URL printed by Gradio (typically `http://127.0.0.1:7860`).
-
-### 2. Fine-Tune GPT-2
-
-```bash
-python -m src.train --data-path OS-CUM.xlsx --output-dir models/gpt2-feedback --sample-frac 0.8 --epochs 5 --batch-size 4
-```
-
-This saves the fine-tuned model weights, tokenizer, and `training_loss.png` inside `models/gpt2-feedback/`.
-
-### 3. Evaluate on the Held-Out Test Split
-
-```bash
-python -m src.evaluate --data-path OS-CUM.xlsx --model-dir models/gpt2-feedback --max-samples 200
-```
-
-Outputs `eval_metrics.json` and `eval_metrics.png` with BLEU and ROUGE-1/2/L F1 scores.
-
-### 4. Run Tests
-
-```bash
-python -m unittest discover -s tests -v
-```
-
----
-
 ## Experimental Results (Colab T4 GPU)
 
 Trained `gpt2` on a 50% stratified sample (`47,121` rows → `37,696` train / `4,712` val / `4,713` test) for 3 epochs (`batch_size=8`, `lr=5e-5`, `max_length=384`) using `notebooks/train_on_colab.ipynb`:
