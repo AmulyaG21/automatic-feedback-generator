@@ -12,7 +12,7 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
   - Applies **loss masking (`label = -100`)** on both prompt tokens and padding tokens so cross-entropy loss is optimized strictly on generating the feedback tokens.
   - Performs stratified train / validation / test splits (`src/data_utils.py`) and logs per-epoch training & validation loss curves.
 - **Held-Out Evaluation (`src/evaluate.py`):** Extracts generated text after `Feedback:` and scores against held-out ground-truth `FEEDBACK` using **BLEU** and **ROUGE-1 / ROUGE-2 / ROUGE-L** F1 metrics.
-- **CPU-Friendly Retrieval Baseline & Demo (`src/baseline_retriever.py`, `app.py`):** Provides instant TF-IDF reference feedback retrieval and weighted mark estimation locally, while automatically switching to the fine-tuned GPT-2 checkpoint when available.
+- **CPU-Friendly Retrieval Baseline & Demo (`src/baseline_retriever.py`, `app.py`):** Provides instant TF-IDF reference feedback retrieval locally, while automatically switching to the fine-tuned GPT-2 checkpoint when available.
 
 ---
 
@@ -26,7 +26,7 @@ An NLP and Generative AI system that evaluates open-ended student answers in **O
 │   ├── data_utils.py                    # Dataset loading, cleaning, prompt formatting, stratified splits
 │   ├── train.py                         # GPT-2 fine-tuning with prompt/padding loss masking
 │   ├── evaluate.py                      # Held-out BLEU & ROUGE evaluation against ground-truth feedback
-│   └── baseline_retriever.py            # TF-IDF cosine-similarity retrieval & mark estimation baseline
+│   └── baseline_retriever.py            # TF-IDF cosine-similarity feedback retrieval baseline
 ├── tests/
 │   └── test_pipeline.py                 # Unit tests for data utilities, retriever, and demo prediction
 ├── notebooks/

@@ -64,6 +64,8 @@ def generate_with_gpt2(question: str, response: str) -> Optional[str]:
             do_sample=True,
             top_p=0.9,
             temperature=0.7,
+            repetition_penalty=1.2,
+            no_repeat_ngram_size=3,
             pad_token_id=tokenizer.eos_token_id,
         )
     decoded = tokenizer.decode(output_ids[0], skip_special_tokens=True)
@@ -77,36 +79,34 @@ def predict_feedback(question: str, student_response: str, mode: str) -> Tuple[s
     if not question.strip() or not student_response.strip():
         return "Please enter both an Operating Systems question and a student answer.", ""
 
-    retriever = get_retriever()
-    retrieval = retriever.retrieve(question, student_response)
-
     if mode == "Fine-Tuned GPT-2":
         gpt2_feedback = generate_with_gpt2(question, student_response)
         if gpt2_feedback:
             details = (
-                f"### Scoring & Reference Details\n\n"
-                f"**Mode:** Fine-Tuned GPT-2 (`{MODEL_DIR.name}`)\n\n"
-                f"**Estimated Marks (via dataset reference):** {retrieval.estimated_marks} / 5"
+                f"### Model Details\n\n"
+                f"**Mode:** Fine-Tuned GPT-2 (`{MODEL_DIR.name}`)"
             )
             return f"### Generated Feedback\n\n{gpt2_feedback}", details
 
+        retrieval = get_retriever().retrieve(question, student_response)
         fallback_note = (
             "> **Note:** Fine-tuned GPT-2 checkpoint (`models/gpt2-feedback`) or `torch`/`transformers` "
             "is not available locally. Showing TF-IDF baseline retrieval instead. "
             "Run `python -m src.train` in a PyTorch environment to enable GPT-2 generation.\n\n"
         )
         details = (
-            f"### Scoring & Reference Details\n\n"
+            f"### Reference Details\n\n"
             f"**Mode:** TF-IDF Retrieval Baseline (fallback)\n\n"
-            f"**Cosine Similarity:** {retrieval.similarity} | **Estimated Marks:** {retrieval.estimated_marks} / 5\n\n"
+            f"**Cosine Similarity:** {retrieval.similarity}\n\n"
             f"**Closest Reference Answer:** {retrieval.matched_response}"
         )
         return f"### Generated Feedback\n\n{fallback_note}{retrieval.feedback}", details
 
+    retrieval = get_retriever().retrieve(question, student_response)
     details = (
-        f"### Scoring & Reference Details\n\n"
+        f"### Reference Details\n\n"
         f"**Mode:** TF-IDF Retrieval Baseline\n\n"
-        f"**Cosine Similarity:** {retrieval.similarity} | **Estimated Marks:** {retrieval.estimated_marks} / 5\n\n"
+        f"**Cosine Similarity:** {retrieval.similarity}\n\n"
         f"**Closest Reference Answer:** {retrieval.matched_response}"
     )
     return f"### Generated Feedback\n\n{retrieval.feedback}", details
@@ -116,9 +116,9 @@ def build_demo() -> gr.Blocks:
     """Construct the Gradio interface."""
     retriever = get_retriever()
     questions = retriever.get_questions()
-    examples = [[q, r, "TF-IDF Retrieval Baseline"] for q, r in retriever.get_examples(n=4)]
     gpt2_ready = load_gpt2_bundle() is not None
     default_mode = "Fine-Tuned GPT-2" if gpt2_ready else "TF-IDF Retrieval Baseline"
+    examples = [[q, r, default_mode] for q, r in retriever.get_examples(n=4)]
 
     with gr.Blocks(title="Automatic Feedback Generator for Student Answers") as demo:
         gr.Markdown(
@@ -154,7 +154,7 @@ def build_demo() -> gr.Blocks:
 
             with gr.Column(scale=1):
                 feedback_out = gr.Markdown(label="Generated Feedback")
-                details_out = gr.Markdown(label="Scoring & Reference Details")
+                details_out = gr.Markdown(label="Reference & Model Details")
 
         question_dropdown.change(fn=lambda q: q, inputs=question_dropdown, outputs=question_box)
         submit_btn.click(

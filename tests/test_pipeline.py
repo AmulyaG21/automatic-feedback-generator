@@ -60,7 +60,7 @@ class PipelineTests(unittest.TestCase):
         res = retriever.retrieve("Explain OS concept 2.", "Student answer 3 covering concept 2 with details.")
         self.assertIn("concept 2", res.feedback)
         self.assertGreater(res.similarity, 0.5)
-        self.assertGreaterEqual(res.estimated_marks, 1.0)
+        self.assertIn("concept 2", res.matched_response)
 
     def test_app_predict_validation(self) -> None:
         msg, details = app.predict_feedback("", "Some answer", "TF-IDF Retrieval Baseline")
